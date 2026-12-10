@@ -1,0 +1,16 @@
+{
+  "name": "AFG Logistics Invoice Maker",
+  "short_name": "AFG Invoices",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f3f6fb",
+  "theme_color": "#173f83",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
