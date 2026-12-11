@@ -106,47 +106,8 @@ function loadInvoice(no){let d=JSON.parse(localStorage.getItem('afgInvoices')||'
 function deleteInvoice(no){if(!confirm('Delete invoice '+no+'?'))return;localStorage.setItem('afgInvoices',JSON.stringify(JSON.parse(localStorage.getItem('afgInvoices')||'[]').filter(x=>x.invoiceNo!==no)));renderHistory()}
 function renderHistory(){let list=JSON.parse(localStorage.getItem('afgInvoices')||'[]');$('historyList').innerHTML=list.length?list.map(x=>`<div class="history-row"><div><strong>Invoice #${esc(x.invoiceNo)} · ${esc(x.customer)}</strong><span class="muted">${esc(x.invoiceDate)} · ${money(x.total)}</span></div><div class="actions"><button class="btn secondary small" onclick="loadInvoice('${esc(x.invoiceNo)}')">Open</button><button class="btn danger small" onclick="deleteInvoice('${esc(x.invoiceNo)}')">Delete</button></div></div>`).join(''):'<div class="empty">No saved invoices yet.</div>'}
 function showTab(which){let hist=which==='history';$('newSection').style.display=hist?'none':'block';$('historySection').style.display=hist?'block':'none';$('tabNew').classList.toggle('active',!hist);$('tabHistory').classList.toggle('active',hist);if(hist)renderHistory()}
-function function printInvoice(){
-  const d=data();
-
-  $('pDate').textContent=d.invoiceDate;
-  $('pNo').textContent=d.invoiceNo;
-  $('pCustomer').textContent=d.customer;
-
-  $('pCustomerExtra').textContent=[
-    d.customerEmail,
-    d.customerAbn?'ABN: '+d.customerAbn:''
-  ].filter(Boolean).join(' · ');
-
-  $('pItems').innerHTML=d.items.map(x=>`
-    <tr>
-      <td>${esc(x.desc)}</td>
-      <td>${esc(x.dateDetails)}</td>
-      <td>${esc(x.days)}</td>
-      <td>${money(x.amount)}</td>
-    </tr>
-  `).join('');
-
-  $('pGstLine').textContent=
-    'GST: '+money(d.gst)+
-    (d.gstMode==='included'?' included':'');
-
-  $('pTotalLabel').textContent='including GST';
-  $('pTotal').textContent=money(d.total);
-
-  $('pTerms').textContent=d.terms?'Payment terms: '+d.terms:'';
-  $('pPayment').textContent=d.payment?'Payment details: '+d.payment:'';
-  $('pNotes').textContent=d.notes||'Thank you for your business.';
-
-  document.body.classList.add('printing');
-
-  setTimeout(()=>{
-    window.print();
-    setTimeout(()=>{
-      document.body.classList.remove('printing');
-    },1500);
-  },300);
-}
-newInvoice();if('serviceWorker'in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+function prepareInvoicePrint(d){$('pDate').textContent=d.invoiceDate;$('pNo').textContent=d.invoiceNo;$('pCustomer').textContent=d.customer;$('pCustomerExtra').textContent=[d.customerEmail,d.customerAbn?'ABN: '+d.customerAbn:''].filter(Boolean).join(' · ');$('pItems').innerHTML=d.items.map(x=>`<tr><td>${esc(x.desc)}</td><td>${esc(x.dateDetails)}</td><td>${esc(x.days)}</td><td>${money(x.amount)}</td></tr>`).join('');$('pGstLine').textContent='GST: '+money(d.gst)+(d.gstMode==='included'?' included':'');$('pTotalLabel').textContent='including GST';$('pTotal').textContent=money(d.total);$('pTerms').textContent=d.terms?'Payment terms: '+d.terms:'';$('pPayment').textContent=d.payment?'Payment details: '+d.payment:'';$('pNotes').textContent=d.notes||'Thank you for your business.'}
+function printInvoice(){let d=data();if(!d.customer.trim()||!d.items.length){alert('Please enter a customer and at least one item.');return}prepareInvoicePrint(d);let standalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;if(standalone){let list=JSON.parse(localStorage.getItem('afgInvoices')||'[]');let ix=list.findIndex(x=>x.invoiceNo===d.invoiceNo);if(ix>=0)list[ix]=d;else list.unshift(d);localStorage.setItem('afgInvoices',JSON.stringify(list));let url=new URL(location.href);url.searchParams.set('print',d.invoiceNo);let w=window.open(url.toString(),'_blank');if(!w){alert('Your iPhone blocked the new page. Open this same website in Safari, then choose Saved invoices and print your invoice.');return}return}window.print()}
+newInvoice();const printNo=new URLSearchParams(location.search).get('print');if(printNo){let saved=JSON.parse(localStorage.getItem('afgInvoices')||'[]').find(x=>String(x.invoiceNo)===String(printNo));if(saved){loadInvoice(saved.invoiceNo);setTimeout(()=>{prepareInvoicePrint(saved);window.print()},700)}}if('serviceWorker'in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script>
 </body></html>
